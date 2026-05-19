@@ -68,6 +68,9 @@ def register_routes(app):
             user.last_seen = datetime.utcnow()
             db.session.commit()
             next_page = request.args.get('next')
+            # 防止 open redirect：只允许相对路径
+            if next_page and not next_page.startswith('/'):
+                next_page = None
             flash(f'欢迎回来，{user.username}！', 'success')
             return redirect(next_page or url_for('index'))
         return render_template('login.html', form=form)
@@ -307,8 +310,19 @@ def register_routes(app):
         form = SearchForm()
         users = []
         posts = []
-        q = request.args.get('q', '')
+        q = request.args.get('q', '').strip()
         search_type = request.args.get('type', 'all')
+
+        # 输入验证：限制搜索词长度，防止过长输入
+        if len(q) > 200:
+            flash('搜索词过长，请限制在 200 字符以内', 'warning')
+            return render_template('search.html', form=form, users=users,
+                                   posts=posts, q='')
+
+        # 验证搜索类型
+        if search_type not in ('all', 'users', 'posts'):
+            search_type = 'all'
+
         if q:
             form.q.data = q
             form.search_type.data = search_type

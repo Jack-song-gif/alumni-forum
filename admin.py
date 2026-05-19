@@ -63,7 +63,13 @@ def dashboard():
 @admin_required
 def users():
     page = request.args.get('page', 1, type=int)
-    q = request.args.get('q', '')
+    q = request.args.get('q', '').strip()
+
+    # 输入验证
+    if len(q) > 200:
+        flash('搜索词过长，请限制在 200 字符以内', 'warning')
+        q = ''
+
     query = User.query
     if q:
         query = query.filter(
@@ -129,8 +135,14 @@ def delete_user(user_id):
 @admin_required
 def posts():
     page = request.args.get('page', 1, type=int)
-    q = request.args.get('q', '')
+    q = request.args.get('q', '').strip()
     category = request.args.get('category', '')
+
+    # 输入验证
+    if len(q) > 200:
+        flash('搜索词过长，请限制在 200 字符以内', 'warning')
+        q = ''
+
     query = Post.query
     if q:
         query = query.filter(
@@ -163,14 +175,19 @@ def delete_post(post_id):
 @admin_required
 def batch_delete_posts():
     post_ids = request.form.getlist('post_ids')
+    deleted_count = 0
     if post_ids:
         for pid in post_ids:
-            post = Post.query.get(int(pid))
-            if post:
-                Comment.query.filter_by(post_id=post.id).delete()
-                db.session.delete(post)
+            try:
+                post = Post.query.get(int(pid))
+                if post:
+                    Comment.query.filter_by(post_id=post.id).delete()
+                    db.session.delete(post)
+                    deleted_count += 1
+            except (ValueError, TypeError):
+                continue
         db.session.commit()
-        flash(f'已删除 {len(post_ids)} 篇帖子', 'danger')
+        flash(f'已删除 {deleted_count} 篇帖子', 'danger')
     return redirect(url_for('admin.posts'))
 
 
@@ -198,13 +215,18 @@ def delete_comment(comment_id):
 @admin_required
 def batch_delete_comments():
     comment_ids = request.form.getlist('comment_ids')
+    deleted_count = 0
     if comment_ids:
         for cid in comment_ids:
-            comment = Comment.query.get(int(cid))
-            if comment:
-                db.session.delete(comment)
+            try:
+                comment = Comment.query.get(int(cid))
+                if comment:
+                    db.session.delete(comment)
+                    deleted_count += 1
+            except (ValueError, TypeError):
+                continue
         db.session.commit()
-        flash(f'已删除 {len(comment_ids)} 条评论', 'danger')
+        flash(f'已删除 {deleted_count} 条评论', 'danger')
     return redirect(url_for('admin.comments'))
 
 
