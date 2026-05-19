@@ -1,0 +1,113 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}帖子管理{% endblock %}
+{% block page_title %}帖子管理{% endblock %}
+
+{% block admin_content %}
+<!-- 搜索和筛选 -->
+<div class="data-table p-3 mb-4">
+    <form method="GET" class="d-flex gap-2 flex-wrap">
+        <input type="text" name="q" class="form-control flex-grow-1" style="min-width:200px;" placeholder="搜索帖子标题或内容..." value="{{ q }}">
+        <select name="category" class="form-select" style="width:150px;">
+            <option value="">全部分类</option>
+            {% for cat in categories %}
+            <option value="{{ cat.name }}" {{ 'selected' if category == cat.name }}>{{ cat.name }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary"><i class="fas fa-search me-1"></i>搜索</button>
+        {% if q or category %}<a href="{{ url_for('admin.posts') }}" class="btn btn-outline-secondary">清除</a>{% endif %}
+    </form>
+</div>
+
+<!-- 批量操作 -->
+<form method="POST" action="{{ url_for('admin.batch_delete_posts') }}" id="batchForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="text-muted">共 {{ posts.total }} 篇帖子</span>
+        <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('确定要批量删除选中的帖子吗？')">
+            <i class="fas fa-trash me-1"></i>批量删除
+        </button>
+    </div>
+
+    <div class="data-table">
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th><input type="checkbox" id="selectAll"></th>
+                        <th>ID</th>
+                        <th>标题</th>
+                        <th>作者</th>
+                        <th>分类</th>
+                        <th>浏览</th>
+                        <th>评论</th>
+                        <th>发布时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for post in posts.items %}
+                    <tr>
+                        <td><input type="checkbox" name="post_ids" value="{{ post.id }}"></td>
+                        <td>{{ post.id }}</td>
+                        <td>
+                            <a href="{{ url_for('post_detail', post_id=post.id) }}" class="text-decoration-none text-truncate d-inline-block" style="max-width:250px;">
+                                {{ post.title }}
+                            </a>
+                        </td>
+                        <td class="small">
+                            <a href="{{ url_for('user_profile', username=post.author.username) }}" class="text-decoration-none">
+                                {{ post.author.username }}
+                            </a>
+                        </td>
+                        <td><span class="badge bg-light text-dark">{{ post.category }}</span></td>
+                        <td class="small">{{ post.view_count }}</td>
+                        <td class="small">{{ post.comments.count() }}</td>
+                        <td class="small">{{ post.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            <form method="POST" action="{{ url_for('admin.delete_post', post_id=post.id) }}" class="d-inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-outline-danger btn-sm"
+                                        onclick="return confirm('确定要删除这篇帖子吗？')">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</form>
+
+<!-- 分页 -->
+{% if posts.pages > 1 %}
+<div class="d-flex justify-content-center mt-4">
+    <nav>
+        <ul class="pagination">
+            {% if posts.has_prev %}
+            <li class="page-item"><a class="page-link" href="{{ url_for('admin.posts', page=posts.prev_num, q=q, category=category) }}">上一页</a></li>
+            {% endif %}
+            {% for p in posts.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                {% if p %}
+                <li class="page-item {{ 'active' if p == posts.page }}"><a class="page-link" href="{{ url_for('admin.posts', page=p, q=q, category=category) }}">{{ p }}</a></li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+                {% endif %}
+            {% endfor %}
+            {% if posts.has_next %}
+            <li class="page-item"><a class="page-link" href="{{ url_for('admin.posts', page=posts.next_num, q=q, category=category) }}">下一页</a></li>
+            {% endif %}
+        </ul>
+    </nav>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('selectAll')?.addEventListener('change', function() {
+    document.querySelectorAll('input[name="post_ids"]').forEach(cb => cb.checked = this.checked);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}私信管理{% endblock %}
+{% block page_title %}私信管理{% endblock %}
+
+{% block admin_content %}
+<div class="data-table">
+    <div class="p-3 d-flex justify-content-between align-items-center border-bottom">
+        <span class="text-muted">共 {{ messages.total }} 条私信</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>发送者</th>
+                    <th>接收者</th>
+                    <th>内容</th>
+                    <th>状态</th>
+                    <th>时间</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for msg in messages.items %}
+                <tr>
+                    <td>{{ msg.id }}</td>
+                    <td class="small">
+                        <a href="{{ url_for('user_profile', username=msg.sender.username) }}" class="text-decoration-none">
+                            {{ msg.sender.username }}
+                        </a>
+                    </td>
+                    <td class="small">
+                        <a href="{{ url_for('user_profile', username=msg.receiver.username) }}" class="text-decoration-none">
+                            {{ msg.receiver.username }}
+                        </a>
+                    </td>
+                    <td class="text-truncate" style="max-width:300px;">{{ msg.content }}</td>
+                    <td>
+                        {% if msg.is_read %}
+                        <span class="badge bg-success badge-status">已读</span>
+                        {% else %}
+                        <span class="badge bg-warning badge-status">未读</span>
+                        {% endif %}
+                    </td>
+                    <td class="small text-muted">{{ msg.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td>
+                        <form method="POST" action="{{ url_for('admin.delete_message', msg_id=msg.id) }}" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-outline-danger btn-sm"
+                                    onclick="return confirm('确定删除？')">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if messages.pages > 1 %}
+<div class="d-flex justify-content-center mt-4">
+    <nav>
+        <ul class="pagination">
+            {% if messages.has_prev %}
+            <li class="page-item"><a class="page-link" href="{{ url_for('admin.messages', page=messages.prev_num) }}">上一页</a></li>
+            {% endif %}
+            {% for p in messages.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                {% if p %}
+                <li class="page-item {{ 'active' if p == messages.page }}"><a class="page-link" href="{{ url_for('admin.messages', page=p) }}">{{ p }}</a></li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+                {% endif %}
+            {% endfor %}
+            {% if messages.has_next %}
+            <li class="page-item"><a class="page-link" href="{{ url_for('admin.messages', page=messages.next_num) }}">下一页</a></li>
+            {% endif %}
+        </ul>
+    </nav>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,127 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}用户管理{% endblock %}
+{% block page_title %}用户管理{% endblock %}
+
+{% block admin_content %}
+<!-- 搜索栏 -->
+<div class="data-table p-3 mb-4">
+    <form method="GET" class="d-flex gap-2">
+        <input type="text" name="q" class="form-control" placeholder="搜索用户名、真实姓名、邮箱..." value="{{ q }}">
+        <button type="submit" class="btn btn-primary"><i class="fas fa-search me-1"></i>搜索</button>
+        {% if q %}<a href="{{ url_for('admin.users') }}" class="btn btn-outline-secondary">清除</a>{% endif %}
+    </form>
+</div>
+
+<div class="data-table">
+    <div class="p-3 d-flex justify-content-between align-items-center border-bottom">
+        <span class="text-muted">共 {{ users.total }} 个用户</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>用户</th>
+                    <th>邮箱</th>
+                    <th>专业</th>
+                    <th>公司</th>
+                    <th>注册时间</th>
+                    <th>角色</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users.items %}
+                <tr>
+                    <td>{{ user.id }}</td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <div style="width:36px;height:36px;border-radius:50%;background:{{ '#0d6efd' if user.is_admin else '#6c757d' }};color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;">
+                                {{ user.username[0]|upper }}
+                            </div>
+                            <div>
+                                <a href="{{ url_for('user_profile', username=user.username) }}" class="text-decoration-none fw-bold">
+                                    {{ user.username }}
+                                </a>
+                                {% if user.real_name %}
+                                <br><small class="text-muted">{{ user.real_name }}</small>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </td>
+                    <td class="small">{{ user.email }}</td>
+                    <td class="small">{{ user.major or '-' }}</td>
+                    <td class="small">{{ user.company or '-' }}</td>
+                    <td class="small">{{ user.created_at.strftime('%Y-%m-%d') }}</td>
+                    <td>
+                        {% if user.is_admin %}
+                        <span class="badge bg-danger badge-status">管理员</span>
+                        {% else %}
+                        <span class="badge bg-secondary badge-status">普通</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if user.is_active %}
+                        <span class="badge bg-success badge-status">正常</span>
+                        {% else %}
+                        <span class="badge bg-warning badge-status">已封禁</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="btn-group btn-group-sm">
+                            <form method="POST" action="{{ url_for('admin.toggle_admin', user_id=user.id) }}" class="d-inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-{{ 'warning' if user.is_admin else 'outline-danger' }} btn-sm"
+                                        title="{{ '撤销管理员' if user.is_admin else '设为管理员' }}">
+                                    <i class="fas fa-user-shield"></i>
+                                </button>
+                            </form>
+                            <form method="POST" action="{{ url_for('admin.ban_user', user_id=user.id) }}" class="d-inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-{{ 'success' if not user.is_active else 'outline-warning' }} btn-sm"
+                                        title="{{ '解封' if not user.is_active else '封禁' }}"
+                                        onclick="return confirm('确定要{{ '解封' if not user.is_active else '封禁' }}该用户吗？')">
+                                    <i class="fas fa-{{ 'unlock' if not user.is_active else 'ban' }}"></i>
+                                </button>
+                            </form>
+                            <form method="POST" action="{{ url_for('admin.delete_user', user_id=user.id) }}" class="d-inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-outline-danger btn-sm"
+                                        title="删除用户"
+                                        onclick="return confirm('确定要删除用户 {{ user.username }} 及其所有数据吗？此操作不可撤销！')">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- 分页 -->
+    {% if users.pages > 1 %}
+    <div class="p-3 border-top d-flex justify-content-center">
+        <nav>
+            <ul class="pagination mb-0">
+                {% if users.has_prev %}
+                <li class="page-item"><a class="page-link" href="{{ url_for('admin.users', page=users.prev_num, q=q) }}">上一页</a></li>
+                {% endif %}
+                {% for p in users.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                    {% if p %}
+                    <li class="page-item {{ 'active' if p == users.page }}"><a class="page-link" href="{{ url_for('admin.users', page=p, q=q) }}">{{ p }}</a></li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                {% endfor %}
+                {% if users.has_next %}
+                <li class="page-item"><a class="page-link" href="{{ url_for('admin.users', page=users.next_num, q=q) }}">下一页</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

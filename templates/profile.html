@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}{{ user.username }}的主页 - 校友论坛{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- 用户信息卡片 -->
+    <div class="col-lg-4">
+        <div class="card shadow-sm mb-4">
+            <div class="card-body text-center">
+                <div class="avatar-circle-lg mx-auto mb-3">{{ user.username[0]|upper }}</div>
+                <h4>{{ user.username }}</h4>
+                {% if user.real_name %}
+                <p class="text-muted">{{ user.real_name }}</p>
+                {% endif %}
+                {% if user.bio %}
+                <p class="small">{{ user.bio }}</p>
+                {% endif %}
+
+                <hr>
+                <div class="row text-center">
+                    <div class="col-4">
+                        <h5>{{ user.posts.count() }}</h5>
+                        <small class="text-muted">帖子</small>
+                    </div>
+                    <div class="col-4">
+                        <h5>{{ user.followers.count() }}</h5>
+                        <small class="text-muted">粉丝</small>
+                    </div>
+                    <div class="col-4">
+                        <h5>{{ user.following.count() }}</h5>
+                        <small class="text-muted">关注</small>
+                    </div>
+                </div>
+                <hr>
+
+                <div class="text-start small">
+                    {% if user.major %}
+                    <p class="mb-2"><i class="fas fa-book text-primary me-2"></i><strong>专业：</strong>{{ user.major }}</p>
+                    {% endif %}
+                    {% if user.graduation_year %}
+                    <p class="mb-2"><i class="fas fa-graduation-cap text-success me-2"></i><strong>届别：</strong>{{ user.graduation_year }}届</p>
+                    {% endif %}
+                    {% if user.company %}
+                    <p class="mb-2"><i class="fas fa-building text-info me-2"></i><strong>单位：</strong>{{ user.company }}</p>
+                    {% endif %}
+                    {% if user.location %}
+                    <p class="mb-2"><i class="fas fa-map-marker-alt text-danger me-2"></i><strong>城市：</strong>{{ user.location }}</p>
+                    {% endif %}
+                    <p class="mb-0"><i class="fas fa-calendar-alt text-muted me-2"></i><strong>加入：</strong>{{ user.created_at.strftime('%Y-%m-%d') }}</p>
+                </div>
+
+                {% if current_user.is_authenticated and current_user.id != user.id %}
+                <hr>
+                <div class="d-grid gap-2">
+                    {% if is_following %}
+                    <form method="POST" action="{{ url_for('unfollow_user', username=user.username) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-outline-secondary w-100">
+                            <i class="fas fa-user-minus me-1"></i>取消关注
+                        </button>
+                    </form>
+                    {% else %}
+                    <form method="POST" action="{{ url_for('follow_user', username=user.username) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-user-plus me-1"></i>关注
+                        </button>
+                    </form>
+                    {% endif %}
+
+                    {% if is_friend %}
+                    <form method="POST" action="{{ url_for('remove_friend', username=user.username) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-outline-danger w-100">
+                            <i class="fas fa-user-times me-1"></i>取消好友
+                        </button>
+                    </form>
+                    {% else %}
+                    <form method="POST" action="{{ url_for('add_friend', username=user.username) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-outline-success w-100">
+                            <i class="fas fa-user-friends me-1"></i>加好友
+                        </button>
+                    </form>
+                    {% endif %}
+
+                    <a href="{{ url_for('send_message', username=user.username) }}" class="btn btn-outline-info w-100">
+                        <i class="fas fa-envelope me-1"></i>发私信
+                    </a>
+                </div>
+                {% elif current_user.is_authenticated and current_user.id == user.id %}
+                <hr>
+                <a href="{{ url_for('edit_profile') }}" class="btn btn-outline-primary w-100">
+                    <i class="fas fa-cog me-1"></i>编辑资料
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 帖子列表 -->
+    <div class="col-lg-8">
+        <h4 class="mb-3"><i class="fas fa-pen me-2"></i>TA的帖子</h4>
+        {% if posts.items %}
+        {% for post in posts.items %}
+        <div class="card mb-3 shadow-sm post-card">
+            <div class="card-body">
+                <h5>
+                    <a href="{{ url_for('post_detail', post_id=post.id) }}" class="text-decoration-none text-dark">
+                        {{ post.title }}
+                    </a>
+                </h5>
+                <p class="text-muted mb-2">{{ post.content[:120] }}{% if post.content|length > 120 %}...{% endif %}</p>
+                <div class="d-flex text-muted small">
+                    <span class="me-3"><i class="fas fa-clock me-1"></i>{{ post.created_at.strftime('%m-%d %H:%M') }}</span>
+                    <span class="me-3"><i class="fas fa-eye me-1"></i>{{ post.view_count }}</span>
+                    <span class="me-3"><i class="fas fa-comment me-1"></i>{{ post.comments.count() }}</span>
+                    <span class="me-3"><i class="fas fa-heart me-1"></i>{{ post.like_count }}</span>
+                    <span class="badge bg-secondary">{{ post.category }}</span>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+
+        {% if posts.pages > 1 %}
+        <nav>
+            <ul class="pagination justify-content-center">
+                {% if posts.has_prev %}
+                <li class="page-item"><a class="page-link" href="{{ url_for('user_profile', username=user.username, page=posts.prev_num) }}">上一页</a></li>
+                {% endif %}
+                {% if posts.has_next %}
+                <li class="page-item"><a class="page-link" href="{{ url_for('user_profile', username=user.username, page=posts.next_num) }}">下一页</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="fas fa-inbox fa-3x mb-3"></i>
+            <p>暂无帖子</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}{{ post.title }} - 校友论坛{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <!-- 帖子内容 -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <h2 class="mb-0">{{ post.title }}</h2>
+                    <span class="badge bg-primary">{{ post.category }}</span>
+                </div>
+
+                <div class="d-flex align-items-center mb-4 pb-3 border-bottom">
+                    <a href="{{ url_for('user_profile', username=post.author.username) }}" class="text-decoration-none">
+                        <div class="avatar-circle me-2">{{ post.author.username[0]|upper }}</div>
+                    </a>
+                    <div>
+                        <a href="{{ url_for('user_profile', username=post.author.username) }}" class="text-decoration-none fw-bold">
+                            {{ post.author.username }}
+                        </a>
+                        {% if post.author.real_name %}
+                        <small class="text-muted ms-1">({{ post.author.real_name }})</small>
+                        {% endif %}
+                        <br>
+                        <small class="text-muted">
+                            <i class="fas fa-clock me-1"></i>{{ post.created_at.strftime('%Y-%m-%d %H:%M') }}
+                            <span class="ms-2"><i class="fas fa-eye me-1"></i>{{ post.view_count }} 次浏览</span>
+                        </small>
+                    </div>
+                </div>
+
+                <div class="post-content mb-4" style="white-space: pre-wrap; line-height: 1.8;">
+                    {{ post.content }}
+                </div>
+
+                <!-- 操作栏 -->
+                <div class="d-flex align-items-center justify-content-between pt-3 border-top">
+                    <div>
+                        {% if current_user.is_authenticated %}
+                        <button class="btn btn-outline-danger btn-sm like-btn" data-post-id="{{ post.id }}" id="likeBtn">
+                            <i class="fas fa-heart {% if is_liked %}text-danger{% endif %} me-1"></i>
+                            <span id="likeCount">{{ post.like_count }}</span> 赞
+                        </button>
+                        {% else %}
+                        <span class="text-muted"><i class="fas fa-heart me-1"></i>{{ post.like_count }} 赞</span>
+                        {% endif %}
+                    </div>
+                    {% if current_user.is_authenticated and current_user.id == post.author_id %}
+                    <div>
+                        <a href="{{ url_for('edit_post', post_id=post.id) }}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-edit me-1"></i>编辑
+                        </a>
+                        <form method="POST" action="{{ url_for('delete_post', post_id=post.id) }}" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-outline-danger btn-sm"
+                                    onclick="return confirm('确定要删除这个帖子吗？')">
+                                <i class="fas fa-trash me-1"></i>删除
+                            </button>
+                        </form>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- 评论区 -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-comments me-2"></i>评论 ({{ comments|length }})</h5>
+            </div>
+            <div class="card-body">
+                {% if current_user.is_authenticated %}
+                <form method="POST" action="{{ url_for('add_comment', post_id=post.id) }}" class="mb-4">
+                    {{ form.hidden_tag() }}
+                    <div class="mb-3">
+                        {{ form.content(class="form-control", rows="3", placeholder="写下你的评论...") }}
+                    </div>
+                    {{ form.submit(class="btn btn-primary btn-sm") }}
+                </form>
+                {% else %}
+                <p class="text-muted text-center py-3">
+                    <a href="{{ url_for('login') }}">登录</a>后才能发表评论
+                </p>
+                {% endif %}
+
+                {% if comments %}
+                {% for comment in comments %}
+                <div class="d-flex mb-3 pb-3 {% if not loop.last %}border-bottom{% endif %}">
+                    <a href="{{ url_for('user_profile', username=comment.author.username) }}" class="text-decoration-none">
+                        <div class="avatar-circle-sm me-2">{{ comment.author.username[0]|upper }}</div>
+                    </a>
+                    <div>
+                        <div>
+                            <a href="{{ url_for('user_profile', username=comment.author.username) }}" class="text-decoration-none fw-bold">
+                                {{ comment.author.username }}
+                            </a>
+                            <small class="text-muted ms-2">{{ comment.created_at.strftime('%m-%d %H:%M') }}</small>
+                        </div>
+                        <p class="mb-0 mt-1" style="white-space: pre-wrap;">{{ comment.content }}</p>
+                    </div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <p class="text-muted text-center py-3">暂无评论</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 右侧作者信息 -->
+    <div class="col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-user me-2"></i>作者信息</h5>
+            </div>
+            <div class="card-body text-center">
+                <div class="avatar-circle-lg mx-auto mb-3">{{ post.author.username[0]|upper }}</div>
+                <h5>{{ post.author.username }}</h5>
+                {% if post.author.real_name %}
+                <p class="text-muted">{{ post.author.real_name }}</p>
+                {% endif %}
+                <hr>
+                <div class="text-start small">
+                    {% if post.author.major %}
+                    <p class="mb-1"><i class="fas fa-book me-2"></i>{{ post.author.major }}</p>
+                    {% endif %}
+                    {% if post.author.graduation_year %}
+                    <p class="mb-1"><i class="fas fa-graduation-cap me-2"></i>{{ post.author.graduation_year }}届</p>
+                    {% endif %}
+                    {% if post.author.company %}
+                    <p class="mb-1"><i class="fas fa-building me-2"></i>{{ post.author.company }}</p>
+                    {% endif %}
+                    {% if post.author.location %}
+                    <p class="mb-1"><i class="fas fa-map-marker-alt me-2"></i>{{ post.author.location }}</p>
+                    {% endif %}
+                </div>
+                <a href="{{ url_for('user_profile', username=post.author.username) }}" class="btn btn-outline-primary btn-sm w-100 mt-2">
+                    查看主页
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('likeBtn')?.addEventListener('click', function() {
+    const postId = this.dataset.postId;
+    fetch(`/post/${postId}/like`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token() }}'
+        }
+    })
+    .then(r => r.json())
+    .then(data => {
+        document.getElementById('likeCount').textContent = data.count;
+        const icon = this.querySelector('i');
+        if (data.liked) {
+            icon.classList.add('text-danger');
+        } else {
+            icon.classList.remove('text-danger');
+        }
+    });
+});
+</script>
+{% endblock %}

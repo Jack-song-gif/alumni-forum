@@ -1,0 +1,164 @@
+/* ==================== 全局样式 ==================== */
+body {
+    background-color: #f5f7fa;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* ==================== 导航栏 ==================== */
+.navbar-brand {
+    font-size: 1.3rem;
+}
+
+/* ==================== 头像 ==================== */
+.avatar-circle {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 16px;
+}
+
+.avatar-circle-sm {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 13px;
+}
+
+.avatar-circle-lg {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 32px;
+}
+
+/* ==================== 卡片 ==================== */
+.card {
+    border: none;
+    border-radius: 12px;
+}
+
+.card-header {
+    border-radius: 12px 12px 0 0 !important;
+}
+
+.post-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.post-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1) !important;
+}
+
+.user-card {
+    transition: transform 0.2s ease;
+}
+
+.user-card:hover {
+    transform: translateY(-2px);
+}
+
+/* ==================== 按钮 ==================== */
+.btn {
+    border-radius: 8px;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+}
+
+.btn-primary:hover {
+    background: linear-gradient(135deg, #5a6fd6 0%, #6a4296 100%);
+}
+
+/* ==================== 表单 ==================== */
+.form-control, .form-select {
+    border-radius: 8px;
+    border: 1px solid #dee2e6;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+}
+
+/* ==================== 帖子内容 ==================== */
+.post-content {
+    font-size: 1rem;
+    color: #333;
+}
+
+/* ==================== 聊天区域 ==================== */
+.chat-area {
+    background-color: #f8f9fa;
+}
+
+/* ==================== 分页 ==================== */
+.page-link {
+    color: #667eea;
+    border-radius: 8px !important;
+    margin: 0 2px;
+}
+
+.page-item.active .page-link {
+    background-color: #667eea;
+    border-color: #667eea;
+}
+
+/* ==================== 徽章 ==================== */
+.badge {
+    font-weight: 500;
+}
+
+/* ==================== 列表 ==================== */
+.list-group-item {
+    border-left: none;
+    border-right: none;
+}
+
+/* ==================== 响应式 ==================== */
+@media (max-width: 768px) {
+    .avatar-circle-lg {
+        width: 60px;
+        height: 60px;
+        font-size: 24px;
+    }
+
+    .post-card .card-body {
+        padding: 0.75rem;
+    }
+}
+
+/* ==================== 动画 ==================== */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.card {
+    animation: fadeIn 0.3s ease-out;
+}
+
+/* ==================== 页脚 ==================== */
+footer {
+    margin-top: auto;
+}

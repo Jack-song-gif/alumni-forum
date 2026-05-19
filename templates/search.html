@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}搜索 - 校友论坛{% endblock %}
+
+{% block content %}
+<h3 class="mb-4"><i class="fas fa-search me-2"></i>搜索</h3>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <form method="GET">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-7">
+                    {{ form.q(class="form-control form-control-lg", placeholder="搜索校友、帖子...") }}
+                </div>
+                <div class="col-md-3">
+                    {{ form.search_type(class="form-select form-select-lg") }}
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary btn-lg w-100">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if q %}
+<p class="text-muted">搜索 "<strong>{{ q }}</strong>" 的结果</p>
+
+{% if users %}
+<h5 class="mb-3"><i class="fas fa-users me-2"></i>校友 ({{ users|length }})</h5>
+<div class="row mb-4">
+    {% for user in users %}
+    <div class="col-md-6 col-lg-4 mb-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="avatar-circle me-3">{{ user.username[0]|upper }}</div>
+                <div>
+                    <h6 class="mb-0">
+                        <a href="{{ url_for('user_profile', username=user.username) }}" class="text-decoration-none">
+                            {{ user.username }}
+                        </a>
+                    </h6>
+                    <small class="text-muted">{{ user.major or '' }} {{ user.graduation_year or '' }}</small>
+                    {% if user.company %}
+                    <br><small class="text-muted">{{ user.company }}</small>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if posts %}
+<h5 class="mb-3"><i class="fas fa-pen me-2"></i>帖子 ({{ posts|length }})</h5>
+{% for post in posts %}
+<div class="card mb-2 shadow-sm">
+    <div class="card-body py-3">
+        <h6>
+            <a href="{{ url_for('post_detail', post_id=post.id) }}" class="text-decoration-none">
+                {{ post.title }}
+            </a>
+        </h6>
+        <small class="text-muted">
+            {{ post.author.username }} · {{ post.created_at.strftime('%Y-%m-%d') }} · {{ post.category }}
+        </small>
+    </div>
+</div>
+{% endfor %}
+{% endif %}
+
+{% if not users and not posts %}
+<div class="text-center py-5 text-muted">
+    <i class="fas fa-search fa-3x mb-3"></i>
+    <p>没有找到相关结果</p>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

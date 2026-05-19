@@ -1,0 +1,171 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}仪表盘{% endblock %}
+{% block page_title %}仪表盘{% endblock %}
+
+{% block admin_content %}
+<!-- 统计卡片 -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="stat-value text-primary">{{ total_users }}</div>
+                    <div class="stat-label">注册用户</div>
+                    <small class="text-success"><i class="fas fa-arrow-up"></i> 今日 +{{ today_users }}</small>
+                </div>
+                <div class="stat-icon" style="background: rgba(13,110,253,0.1); color: #0d6efd;">
+                    <i class="fas fa-users"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="stat-value text-success">{{ total_posts }}</div>
+                    <div class="stat-label">帖子总数</div>
+                    <small class="text-success"><i class="fas fa-arrow-up"></i> 今日 +{{ today_posts }}</small>
+                </div>
+                <div class="stat-icon" style="background: rgba(25,135,84,0.1); color: #198754;">
+                    <i class="fas fa-newspaper"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="stat-value text-warning">{{ total_comments }}</div>
+                    <div class="stat-label">评论总数</div>
+                    <small class="text-success"><i class="fas fa-arrow-up"></i> 今日 +{{ today_comments }}</small>
+                </div>
+                <div class="stat-icon" style="background: rgba(255,193,7,0.1); color: #ffc107;">
+                    <i class="fas fa-comments"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="stat-value text-info">{{ total_messages }}</div>
+                    <div class="stat-label">私信总数</div>
+                </div>
+                <div class="stat-icon" style="background: rgba(13,202,240,0.1); color: #0dcaf0;">
+                    <i class="fas fa-envelope"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- 最近注册用户 -->
+    <div class="col-lg-6">
+        <div class="data-table">
+            <div class="p-3 d-flex justify-content-between align-items-center border-bottom">
+                <h6 class="mb-0"><i class="fas fa-user-plus me-2"></i>最近注册用户</h6>
+                <a href="{{ url_for('admin.users') }}" class="btn btn-sm btn-outline-primary">查看全部</a>
+            </div>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>用户</th>
+                        <th>邮箱</th>
+                        <th>注册时间</th>
+                        <th>状态</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in recent_users %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div style="width:32px;height:32px;border-radius:50%;background:#0d6efd;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;">
+                                    {{ user.username[0]|upper }}
+                                </div>
+                                <div>
+                                    <div class="fw-bold">{{ user.username }}</div>
+                                    <small class="text-muted">{{ user.real_name or '-' }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="text-muted small">{{ user.email }}</td>
+                        <td class="small">{{ user.created_at.strftime('%m-%d %H:%M') }}</td>
+                        <td>
+                            {% if user.is_admin %}
+                            <span class="badge bg-danger badge-status">管理员</span>
+                            {% else %}
+                            <span class="badge bg-success badge-status">正常</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 最近帖子 -->
+    <div class="col-lg-6">
+        <div class="data-table">
+            <div class="p-3 d-flex justify-content-between align-items-center border-bottom">
+                <h6 class="mb-0"><i class="fas fa-fire me-2"></i>最近帖子</h6>
+                <a href="{{ url_for('admin.posts') }}" class="btn btn-sm btn-outline-primary">查看全部</a>
+            </div>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>标题</th>
+                        <th>作者</th>
+                        <th>分类</th>
+                        <th>浏览</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for post in recent_posts %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('post_detail', post_id=post.id) }}" class="text-decoration-none text-truncate d-inline-block" style="max-width:200px;">
+                                {{ post.title }}
+                            </a>
+                        </td>
+                        <td class="small">{{ post.author.username }}</td>
+                        <td><span class="badge bg-light text-dark">{{ post.category }}</span></td>
+                        <td class="small text-muted">{{ post.view_count }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- 分类统计 -->
+{% if category_stats %}
+<div class="row g-4 mt-2">
+    <div class="col-12">
+        <div class="data-table">
+            <div class="p-3 border-bottom">
+                <h6 class="mb-0"><i class="fas fa-chart-bar me-2"></i>分类统计</h6>
+            </div>
+            <div class="p-3">
+                <div class="row">
+                    {% for name, count in category_stats %}
+                    <div class="col-md-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-center p-2 rounded bg-light">
+                            <span>{{ name }}</span>
+                            <span class="badge bg-primary rounded-pill">{{ count }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

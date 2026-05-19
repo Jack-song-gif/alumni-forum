@@ -1,0 +1,92 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}评论管理{% endblock %}
+{% block page_title %}评论管理{% endblock %}
+
+{% block admin_content %}
+<form method="POST" action="{{ url_for('admin.batch_delete_comments') }}" id="batchForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="text-muted">共 {{ comments.total }} 条评论</span>
+        <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('确定要批量删除选中的评论吗？')">
+            <i class="fas fa-trash me-1"></i>批量删除
+        </button>
+    </div>
+
+    <div class="data-table">
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th><input type="checkbox" id="selectAll"></th>
+                        <th>ID</th>
+                        <th>内容</th>
+                        <th>评论者</th>
+                        <th>所属帖子</th>
+                        <th>时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for comment in comments.items %}
+                    <tr>
+                        <td><input type="checkbox" name="comment_ids" value="{{ comment.id }}"></td>
+                        <td>{{ comment.id }}</td>
+                        <td class="text-truncate" style="max-width:300px;">{{ comment.content }}</td>
+                        <td class="small">
+                            <a href="{{ url_for('user_profile', username=comment.author.username) }}" class="text-decoration-none">
+                                {{ comment.author.username }}
+                            </a>
+                        </td>
+                        <td class="small">
+                            <a href="{{ url_for('post_detail', post_id=comment.post.id) }}" class="text-decoration-none text-truncate d-inline-block" style="max-width:150px;">
+                                {{ comment.post.title }}
+                            </a>
+                        </td>
+                        <td class="small text-muted">{{ comment.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            <form method="POST" action="{{ url_for('admin.delete_comment', comment_id=comment.id) }}" class="d-inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-outline-danger btn-sm"
+                                        onclick="return confirm('确定删除？')">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</form>
+
+{% if comments.pages > 1 %}
+<div class="d-flex justify-content-center mt-4">
+    <nav>
+        <ul class="pagination">
+            {% if comments.has_prev %}
+            <li class="page-item"><a class="page-link" href="{{ url_for('admin.comments', page=comments.prev_num) }}">上一页</a></li>
+            {% endif %}
+            {% for p in comments.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                {% if p %}
+                <li class="page-item {{ 'active' if p == comments.page }}"><a class="page-link" href="{{ url_for('admin.comments', page=p) }}">{{ p }}</a></li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+                {% endif %}
+            {% endfor %}
+            {% if comments.has_next %}
+            <li class="page-item"><a class="page-link" href="{{ url_for('admin.comments', page=comments.next_num) }}">下一页</a></li>
+            {% endif %}
+        </ul>
+    </nav>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('selectAll')?.addEventListener('change', function() {
+    document.querySelectorAll('input[name="comment_ids"]').forEach(cb => cb.checked = this.checked);
+});
+</script>
+{% endblock %}
